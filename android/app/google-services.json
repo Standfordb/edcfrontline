@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "83181728991",
+    "project_id": "es-frontline",
+    "storage_bucket": "es-frontline.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:83181728991:android:3f8d020f261e48b67d256a",
+        "android_client_info": {
+          "package_name": "com.example.edc_frontline"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAlBn2uMzYAYuIXjyTfEDE57mhl96dUfuE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
