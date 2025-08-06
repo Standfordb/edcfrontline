@@ -6,7 +6,7 @@ import 'package:edc_frontline/models/dancer.dart';
 import 'package:edc_frontline/models/choreographer.dart';
 import 'package:edc_frontline/widgets/dancer_card.dart';
 import 'package:edc_frontline/utils/global_drag_state.dart';
-
+import 'package:provider/provider.dart';
 
 class DanceCard extends StatelessWidget {
   final Dance dance;
@@ -153,12 +153,8 @@ class DanceCard extends StatelessWidget {
                                   data: DancerDragData(
                                       dancer: dancer, danceId: dance.id),
                                   onDragStarted: () {
-                                    GlobalDragState.isDancerBeingDragged = true;
-                                    GlobalDragState.sourceDanceId = dance.id;
-                                  },
-                                  onDragEnd: (details) {
-                                    GlobalDragState.isDancerBeingDragged = false;
-                                    GlobalDragState.sourceDanceId = null;
+                                    Provider.of<GlobalDragState>(context, listen: false).isDancerBeingDragged = true;
+                                    Provider.of<GlobalDragState>(context, listen: false).sourceDanceId = dance.id;
                                   },
                                   feedback: Material(
                                     elevation: 4.0,

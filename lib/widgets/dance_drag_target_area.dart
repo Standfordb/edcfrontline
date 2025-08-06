@@ -4,6 +4,7 @@ import 'package:edc_frontline/models/dance.dart';
 import 'package:edc_frontline/models/dancer.dart';
 import 'package:edc_frontline/services/dance_service.dart';
 import 'package:edc_frontline/utils/global_drag_state.dart';
+import 'package:provider/provider.dart';
 
 class DanceDragTargetArea extends StatefulWidget {
   final Dance dance;
@@ -53,7 +54,7 @@ class _DanceDragTargetAreaState extends State<DanceDragTargetArea> {
     _expandTimer?.cancel();
     if (_collapseTimer == null || !_collapseTimer!.isActive) {
       _collapseTimer = Timer(const Duration(seconds: 1), () {
-        if (widget.isExpanded && GlobalDragState.isDancerBeingDragged) {
+        if (widget.isExpanded && Provider.of<GlobalDragState>(context, listen: false).isDancerBeingDragged) {
           widget.onCollapse();
         }
       });
@@ -73,20 +74,8 @@ class _DanceDragTargetAreaState extends State<DanceDragTargetArea> {
     return DragTarget<Object>(
       onWillAcceptWithDetails: (details) {
         _cancelCollapseTimer();
-        String? dancerId;
-        final data = details.data;
-        if (data is Dancer) {
-          dancerId = data.id;
-        } else if (data is DancerDragData) {
-          dancerId = data.dancer.id;
-        }
-
-        // If the dancer is being dragged from this dance card back into itself, always accept.
-        if (GlobalDragState.sourceDanceId == widget.dance.id && dancerId != null && widget.dance.dancerIds.contains(dancerId)) {
-          return true;
-        }
-
-        return dancerId != null && !widget.dance.dancerIds.contains(dancerId);
+        // Always accept Dancer or DancerDragData, and let onAcceptWithDetails handle the logic
+        return details.data is Dancer || details.data is DancerDragData;
       },
       onMove: (_) {
         _cancelCollapseTimer(); // Cancel collapse when re-entering
@@ -95,7 +84,8 @@ class _DanceDragTargetAreaState extends State<DanceDragTargetArea> {
         }
       },
       onAcceptWithDetails: (details) async { // Made async
-        GlobalDragState.isDancerBeingDragged = false; // Reset global drag state on successful accept
+        final globalDragState = Provider.of<GlobalDragState>(context, listen: false);
+        globalDragState.isDancerBeingDragged = false; // Reset global drag state on successful accept
         _cancelExpandTimer();
         String? dancerId;
         final data = details.data;
@@ -106,7 +96,7 @@ class _DanceDragTargetAreaState extends State<DanceDragTargetArea> {
         }
 
         // If the dancer is being dragged from this dance card back into itself, do nothing.
-        if (GlobalDragState.sourceDanceId == widget.dance.id && dancerId != null && widget.dance.dancerIds.contains(dancerId)) {
+        if (globalDragState.sourceDanceId == widget.dance.id && dancerId != null && widget.dance.dancerIds.contains(dancerId)) {
           return; // Do nothing, dancer is already assigned to this dance
         }
 
@@ -119,8 +109,8 @@ class _DanceDragTargetAreaState extends State<DanceDragTargetArea> {
             await widget.danceService.updateDance(updatedDance); // Await the update
 
             // Remove dancer from the source dance if it came from another dance
-            if (GlobalDragState.sourceDanceId != null && GlobalDragState.sourceDanceId != widget.dance.id) {
-              final sourceDance = await widget.danceService.getDanceById(GlobalDragState.sourceDanceId!);
+            if (globalDragState.sourceDanceId != null && globalDragState.sourceDanceId != widget.dance.id) {
+              final sourceDance = await widget.danceService.getDanceById(globalDragState.sourceDanceId!);
               if (sourceDance != null) {
                 final updatedSourceDancerIds = List<String>.from(sourceDance.dancerIds);
                 updatedSourceDancerIds.remove(dancerId);
@@ -130,6 +120,7 @@ class _DanceDragTargetAreaState extends State<DanceDragTargetArea> {
             }
           }
         }
+        globalDragState.sourceDanceId = null; // Clear sourceDanceId after processing
       },
       onLeave: (details) {
         if (widget.isExpanded) {

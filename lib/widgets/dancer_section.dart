@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:edc_frontline/models/dancer.dart';
 import 'package:edc_frontline/widgets/dancer_card.dart';
 import 'package:edc_frontline/utils/global_drag_state.dart';
-
-
+import 'package:provider/provider.dart';
 
 class DancerSection extends StatelessWidget {
   final List<Dancer> dancers;
@@ -43,10 +42,10 @@ class DancerSection extends StatelessWidget {
                 return Draggable<Dancer>(
                   data: dancer,
                   onDragStarted: () {
-                    GlobalDragState.isDancerBeingDragged = true;
+                    Provider.of<GlobalDragState>(context, listen: false).isDancerBeingDragged = true;
                   },
                   onDragEnd: (details) {
-                    GlobalDragState.isDancerBeingDragged = false;
+                    Provider.of<GlobalDragState>(context, listen: false).isDancerBeingDragged = false;
                   },
                   feedback: Material(
                     elevation: 4.0,

@@ -15,6 +15,7 @@ import 'package:edc_frontline/services/dancer_service.dart';
 import 'package:edc_frontline/services/choreographer_service.dart';
 import 'package:edc_frontline/models/dancer.dart';
 import 'package:edc_frontline/utils/global_drag_state.dart';
+import 'package:provider/provider.dart';
 
 
 import 'dart:async';
@@ -356,7 +357,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           return false;
         },
         onAcceptWithDetails: (details) async {
-          GlobalDragState.isDancerBeingDragged = false; // Reset global drag state on successful accept
+          Provider.of<GlobalDragState>(context, listen: false).isDancerBeingDragged = false; // Reset global drag state on successful accept
           if (details.data is DancerDragData) {
             final dancer = (details.data as DancerDragData).dancer;
             final danceId = (details.data as DancerDragData).danceId;
@@ -381,6 +382,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               );
             }
           }
+          Provider.of<GlobalDragState>(context, listen: false).sourceDanceId = null; // Clear sourceDanceId after processing
         },
         
         builder: (context, candidateData, rejectedData) {
