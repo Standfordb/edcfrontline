@@ -254,7 +254,7 @@ class _DanceFormScreenState extends State<DanceFormScreen> {
               StreamBuilder<List<Choreographer>>(
                 stream: _choreographerService.getChoreographers(),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData) return const CircularProgressIndicator();
+                  if (!snapshot.hasData) return const SizedBox.shrink(); // Removed CircularProgressIndicator
                   final choreographers = snapshot.data!;
                   return DropdownButtonFormField<Choreographer>(
                     value: _selectedChoreographer,

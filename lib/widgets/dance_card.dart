@@ -1,7 +1,6 @@
+
 import 'package:flutter/material.dart';
 import 'package:edc_frontline/models/dance.dart';
-import 'package:edc_frontline/services/choreographer_service.dart';
-import 'package:edc_frontline/services/dancer_service.dart';
 import 'package:edc_frontline/models/dancer.dart';
 import 'package:edc_frontline/models/choreographer.dart';
 import 'package:edc_frontline/widgets/dancer_card.dart';
@@ -12,16 +11,19 @@ class DanceCard extends StatelessWidget {
   final Dance dance;
   final bool isExpanded;
   final VoidCallback onTap;
-  final ChoreographerService choreographerService;
-  final DancerService dancerService;
+  
+  final Choreographer? choreographer;
+  final int averageAge;
+  final List<Dancer> assignedDancers;
 
   const DanceCard({
     super.key,
     required this.dance,
     required this.isExpanded,
     required this.onTap,
-    required this.choreographerService,
-    required this.dancerService,
+    this.choreographer,
+    required this.averageAge,
+    required this.assignedDancers,
   });
 
   @override
@@ -76,25 +78,8 @@ class DanceCard extends StatelessWidget {
                         children: [
                           ListTile(
                             leading: const Icon(Icons.person),
-                            title: FutureBuilder<Choreographer?>(
-                              future: dance.choreographerId == null
-                                  ? null
-                                  : choreographerService
-                                      .getChoreographerById(
-                                          dance.choreographerId!),
-                              builder: (context, snapshot) {
-                                if (snapshot.connectionState ==
-                                    ConnectionState.waiting) {
-                                  return const CircularProgressIndicator();
-                                }
-                                if (snapshot.hasError) {
-                                  return Text('Error: ${snapshot.error}');
-                                }
-                                final choreographer = snapshot.data;
-                                return Text(
-                                    'Choreographer: ${choreographer?.name ?? 'N/A'}');
-                              },
-                            ),
+                            title: Text(
+                                'Choreographer: ${choreographer?.name ?? 'N/A'}'),
                           ),
                           ListTile(
                             leading: const Icon(Icons.timer),
@@ -102,21 +87,7 @@ class DanceCard extends StatelessWidget {
                           ),
                           ListTile(
                             leading: const Icon(Icons.cake), // Icon for age
-                            title: FutureBuilder<int>(
-                              future: calculateAverageAge(
-                                  dance.dancerIds, dancerService),
-                              builder: (context, snapshot) {
-                                if (snapshot.connectionState ==
-                                    ConnectionState.waiting) {
-                                  return const CircularProgressIndicator();
-                                }
-                                if (snapshot.hasError) {
-                                  return Text('Error: ${snapshot.error}');
-                                }
-                                final averageAge = snapshot.data ?? 0;
-                                return Text('Average Age: $averageAge');
-                              },
-                            ),
+                            title: Text('Average Age: $averageAge'),
                           ),
                         ],
                       ),
@@ -133,49 +104,37 @@ class DanceCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
-                FutureBuilder<List<Dancer>>(
-                  future: dancerService.getDancerByIds(dance.dancerIds),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const CircularProgressIndicator();
-                    }
-                    if (snapshot.hasError) {
-                      return Text('Error: ${snapshot.error}');
-                    }
-                    final dancers = snapshot.data ?? [];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Wrap(
-                        spacing: 8.0,
-                        runSpacing: 4.0,
-                        children: dancers
-                            .map((dancer) => Draggable<DancerDragData>(
-                                  data: DancerDragData(
-                                      dancer: dancer, danceId: dance.id),
-                                  onDragStarted: () {
-                                    Provider.of<GlobalDragState>(context, listen: false).isDancerBeingDragged = true;
-                                    Provider.of<GlobalDragState>(context, listen: false).sourceDanceId = dance.id;
-                                  },
-                                  feedback: Material(
-                                    elevation: 4.0,
-                                    child: Chip(
-                                      label: Text(dancer.name),
-                                    ),
-                                  ),
-                                  childWhenDragging: Chip(
-                                    label: Text(dancer.name,
-                                        style: TextStyle(color: Colors.grey)),
-                                  ),
-                                  child: DancerCard(
-                                    dancer: dancer,
-                                    seasonStartDate:
-                                        DateTime(DateTime.now().year + 1, 1, 1),
-                                  ),
-                                ))
-                            .toList(),
-                      ),
-                    );
-                  },
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Wrap(
+                    spacing: 8.0,
+                    runSpacing: 4.0,
+                    children: assignedDancers
+                        .map((dancer) => Draggable<DancerDragData>(
+                              data: DancerDragData(
+                                  dancer: dancer, danceId: dance.id),
+                              onDragStarted: () {
+                                Provider.of<GlobalDragState>(context, listen: false).isDancerBeingDragged = true;
+                                Provider.of<GlobalDragState>(context, listen: false).sourceDanceId = dance.id;
+                              },
+                              feedback: Material(
+                                elevation: 4.0,
+                                child: Chip(
+                                  label: Text(dancer.name),
+                                ),
+                              ),
+                              childWhenDragging: Chip(
+                                label: Text(dancer.name,
+                                    style: TextStyle(color: Colors.grey)),
+                              ),
+                              child: DancerCard(
+                                dancer: dancer,
+                                seasonStartDate:
+                                    DateTime(DateTime.now().year + 1, 1, 1),
+                              ),
+                            ))
+                        .toList(),
+                  ),
                 ),
               ],
             ],
@@ -184,38 +143,4 @@ class DanceCard extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<int> calculateAverageAge(
-    List<String> dancerIds, DancerService dancerService) async {
-  if (dancerIds.isEmpty) {
-    return 0;
-  }
-
-  final dancers = await dancerService.getDancerByIds(dancerIds);
-  if (dancers.isEmpty) {
-    return 0;
-  }
-
-  final now = DateTime.now();
-  final upcomingYear = now.year + 1;
-  final january1stUpcomingYear = DateTime(upcomingYear, 1, 1);
-
-  int totalAge = 0;
-  for (var dancer in dancers) {
-    final dob = dancer.dateOfBirth.toDate();
-    int age = january1stUpcomingYear.year - dob.year;
-    if (january1stUpcomingYear.month < dob.month ||
-        (january1stUpcomingYear.month == dob.month &&
-            january1stUpcomingYear.day < dob.day)) {
-      age--;
-    }
-    totalAge += age;
-  }
-
-  if (dancers.isEmpty) {
-    return 0;
-  }
-
-  return (totalAge / dancers.length).round();
 }

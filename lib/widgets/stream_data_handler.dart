@@ -24,7 +24,7 @@ class StreamDataHandler<T> extends StatelessWidget {
         }
 
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: SizedBox.shrink()); // Removed CircularProgressIndicator
         }
 
         if (!snapshot.hasData || snapshot.data == null) {
